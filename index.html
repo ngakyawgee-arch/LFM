@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LFM - Baht Version (Fixed Pass)</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root { --primary: #121212; --army: #3e4421; --accent: #b91c1c; --text: #eeeeee; --card: #1e1e1e; }
+        body { font-family: sans-serif; background: var(--primary); color: var(--text); margin: 0; padding-bottom: 80px; }
+        .header { background: var(--army); padding: 15px; text-align: center; border-bottom: 3px solid var(--accent); }
+        .container { padding: 15px; }
+        .card { background: var(--card); padding: 15px; border-radius: 12px; margin-bottom: 15px; border: 1px solid #333; }
+        input { width: 92%; padding: 12px; margin: 8px 0; border-radius: 8px; border: 1px solid #444; background: #2a2a2a; color: white; }
+        button { background: var(--accent); color: white; padding: 12px; border: none; border-radius: 8px; width: 100%; font-weight: bold; cursor: pointer; }
+        #loginOverlay { position: fixed; top:0; left:0; width:100%; height:100%; background:var(--primary); z-index:1000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .nav-bar { position: fixed; bottom: 0; width: 100%; background: #000; display: flex; justify-content: space-around; padding: 15px 0; border-top: 2px solid var(--army); }
+        .nav-item { color: #888; text-decoration: none; font-size: 11px; text-align: center; flex: 1; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; background: white; color: black; border-radius: 8px; overflow: hidden; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; font-size: 12px; }
+        th { background: #444; color: white; }
+    </style>
+</head>
+<body>
+
+<div id="loginOverlay">
+    <h2 style="color: var(--accent);">LFM SECURE</h2>
+    <input type="password" id="passInput" placeholder="Password ရိုက်ထည့်ပါ">
+    <button onclick="checkPass()" style="width: 224px; margin-bottom: 20px;">UNLOCK</button>
+    <p style="font-size: 10px; color: #555;">(စစချင်း Password သည် 1234 ဖြစ်သည်)</p>
+    <button onclick="resetApp()" style="background: transparent; border: 1px solid #333; color: #555; width: auto; padding: 5px 10px; font-size: 10px;">Reset App (စာရင်းများပျက်ပါမည်)</button>
+</div>
+
+<div class="header">
+    <h3 style="margin:0;">LFM - တော်လှန်ရေးစာရင်း (Baht)</h3>
+</div>
+
+<div id="content" class="container"></div>
+
+<div class="nav-bar">
+    <a href="javascript:void(0)" class="nav-item" id="nav-monthly" onclick="showPage('monthly')">လစဉ်စာရင်း</a>
+    <a href="javascript:void(0)" class="nav-item" id="nav-support" onclick="showPage('support')">ထောက်ပို့</a>
+    <a href="javascript:void(0)" class="nav-item" id="nav-summary" onclick="showPage('summary')">ပေါင်းချုပ်</a>
+    <a href="javascript:void(0)" class="nav-item" id="nav-about" onclick="showPage('about')">Settings</a>
+</div>
+
+<script>
+    // Password စနစ်အား ပြန်လည်ပြင်ဆင်ထားပါသည်
+    let donations = JSON.parse(localStorage.getItem('donations_baht')) || [];
+    let supports = JSON.parse(localStorage.getItem('supports_baht')) || [];
+    
+    function checkPass() {
+        let savedPass = localStorage.getItem('appPass') || "1234";
+        let input = document.getElementById('passInput').value;
+        
+        if(input === savedPass) {
+            document.getElementById('loginOverlay').style.display = 'none';
+            showPage('monthly');
+        } else {
+            alert("Password မှားယွင်းနေပါသည်။");
+        }
+    }
+
+    function resetApp() {
+        if(confirm("App ကို Reset လုပ်ပါက စာရင်းများအားလုံး ပျက်သွားပါမည်။ သေချာပါသလား?")) {
+            localStorage.clear();
+            alert("App Reset ဖြစ်သွားပါပြီ။ Password သည် 1234 ပြန်ဖြစ်သွားပါပြီ။");
+            location.reload();
+        }
+    }
+
+    function showPage(page) {
+        let html = "";
+        if(page === 'monthly') {
+            html = `<h3>လစဉ်အလှူရှင်များ (Baht)</h3>
+                    <div class="card">
+                        <input type="date" id="date">
+                        <input type="text" id="donor" placeholder="အလှူရှင်အမည်">
+                        <input type="number" id="amount" placeholder="အလှူငွေ (ဘတ်)">
+                        <button onclick="addDonation()">စာရင်းသွင်းမည်</button>
+                    </div>
+                    <div id="captureArea">${renderTable('donation')}</div>
+                    <button style="background:#2ecc71; margin-top:10px;" onclick="exportAsPNG('Donation_Report')">PNG ထုတ်ယူမည်</button>`;
+        } else if(page === 'support') {
+            html = `<h3>ထောက်ပို့ငွေစာရင်း (Baht)</h3>
+                    <div class="card">
+                        <input type="date" id="sDate">
+                        <input type="text" id="org" placeholder="အဖွဲ့အစည်းအမည်">
+                        <input type="number" id="baht" placeholder="အလှူငွေ (ဘတ်)">
+                        <button onclick="addSupport()">ထောက်ပို့စာရင်းသွင်းမည်</button>
+                    </div>
+                    <div id="captureArea">${renderTable('support')}</div>
+                    <button style="background:#2ecc71; margin-top:10px;" onclick="exportAsPNG('Support_Report')">PNG ထုတ်ယူမည်</button>`;
+        } else if(page === 'summary') {
+            let totalD = donations.reduce((a, b) => a + b.amount, 0);
+            let totalS = supports.reduce((a, b) => a + b.baht, 0);
+            html = `<h3>ပေါင်းချုပ်စာရင်း (Baht)</h3>
+                    <div id="captureArea" class="card" style="background:white; color:black;">
+                        <p>စုစုပေါင်း ရရှိငွေ: <b>${totalD} ฿</b></p>
+                        <p>စုစုပေါင်း ထောက်ပို့ငွေ: <b>${totalS} ฿</b></p>
+                        <hr>
+                        <h3>လက်ကျန်ငွေ: ${totalD - totalS} ฿</h3>
+                    </div>
+                    <button style="background:#2ecc71;" onclick="exportAsPNG('Summary_Report')">PNG ထုတ်မည်</button>`;
+        } else if(page === 'about') {
+            html = `<h3>Settings</h3>
+                    <div class="card">
+                        <button onclick="changePass()" style="background:#555;">Password ပြောင်းရန်</button>
+                    </div>`;
+        }
+        document.getElementById('content').innerHTML = html;
+    }
+
+    function addDonation() {
+        let d = { date: document.getElementById('date').value, donor: document.getElementById('donor').value, amount: parseFloat(document.getElementById('amount').value || 0) };
+        donations.push(d);
+        localStorage.setItem('donations_baht', JSON.stringify(donations));
+        showPage('monthly');
+    }
+
+    function addSupport() {
+        let s = { date: document.getElementById('sDate').value, org: document.getElementById('org').value, baht: parseFloat(document.getElementById('baht').value || 0) };
+        supports.push(s);
+        localStorage.setItem('supports_baht', JSON.stringify(supports));
+        showPage('support');
+    }
+
+    function renderTable(type) {
+        let rows = ""; let total = 0;
+        if(type === 'donation') {
+            donations.forEach(d => { rows += `<tr><td>${d.date}</td><td>${d.donor}</td><td>${d.amount} ฿</td></tr>`; total += d.amount; });
+        } else {
+            supports.forEach(s => { rows += `<tr><td>${s.date}</td><td>${s.org}</td><td>${s.baht} ฿</td></tr>`; total += s.baht; });
+        }
+        return `<table><thead><tr><th>နေ့စွဲ</th><th>အမည်</th><th>ဘတ်</th></tr></thead><tbody>${rows}</tbody>
+                <tfoot><tr style="background:#eee"><td>စုစုပေါင်း</td><td colspan="2">${total} ฿</td></tr></tfoot></table>`;
+    }
+
+    function exportAsPNG(name) {
+        html2canvas(document.getElementById('captureArea')).then(canvas => {
+            let link = document.createElement('a');
+            link.download = name + '.png';
+            link.href = canvas.toDataURL();
+            link.click();
+        });
+    }
+
+    function changePass() {
+        let p = prompt("Password အသစ်ရိုက်ထည့်ပါ:");
+        if(p) { localStorage.setItem('appPass', p); alert("Password ပြောင်းလဲပြီးပါပြီ"); }
+    }
+</script>
+</body>
+</html>
